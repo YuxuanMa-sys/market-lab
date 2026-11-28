@@ -20,10 +20,10 @@ tickers:
   - {symbol: QCOM, sector: 计算芯片, note: "高通"}
   - {symbol: CBRS, sector: 计算芯片, note: "Cerebras 晶圆级AI芯片"}
   - {symbol: MU, sector: 存储, note: "美光"}
-  - {symbol: SNDK, sector: 存储, note: "闪迪"}
   - {symbol: WDC, sector: 存储, note: "西部数据"}
   - {symbol: STX, sector: 存储, note: "希捷"}
   - {symbol: SKHY, sector: 存储, note: "SK海力士ADR", earnings_lookup: true}
+  - {symbol: SIMO, sector: 存储, note: "慧荣科技，NAND闪存控制器", earnings_lookup: true}
   - {symbol: AMAT, sector: 设备, note: "应用材料"}
   - {symbol: LRCX, sector: 设备, note: "泛林"}
   - {symbol: KLAC, sector: 设备, note: "科磊"}
@@ -81,9 +81,9 @@ tickers:
   - {symbol: PLTR, sector: 数据软件, note: "Palantir 数据与AI平台"}
   - {symbol: CRWD, sector: 网安, note: "CrowdStrike"}
   - {symbol: PANW, sector: 网安, note: "Palo Alto"}
-  - {symbol: ZS, sector: 网安, note: "Zscaler"}
   - {symbol: FTNT, sector: 网安, note: "Fortinet"}
   - {symbol: OKTA, sector: 网安, note: "Okta"}
+  - {symbol: S, sector: 网安, note: "SentinelOne"}
   - {symbol: SHOP, sector: 应用软件, note: "Shopify"}
   - {symbol: TOST, sector: 应用软件, note: "Toast 餐饮SaaS"}
   - {symbol: VEEV, sector: 应用软件, note: "Veeva 生命科学云"}
