@@ -330,3 +330,129 @@ def test_lower_tier_unnamed_an_hour_ago_is_not_hidden_by_a_higher_score_now(monk
     assert alerts._check_one({"symbol": "COIN"}, held=set(), sent={"COIN": "低位"}) is None       # 低位推过了，深度是涨上来才有的
     monkeypatch.setattr(alerts, "_live_dip_estimate", lambda d, p, sup, tol, hi=None, lo=None: 63.0 if p >= 90 else 43.0)
     assert alerts._check_one({"symbol": "GOOG"}, held=set(), sent={}) is None                      # 一小时前够不上：还是拦
+
+
+def _et(text):
+    return int(pd.Timestamp(text, tz="America/New_York").timestamp())
+
+
+_DAILY = [("2026-11-17", 101.23, 102.68, 93.67, 99.65, 125916424), ("2026-11-18", 100.73, 101.65, 94.23, 97.03, 103506816),
+          ("2026-11-19", 101.43, 105.85, 94.16, 94.39, 119852712), ("2026-11-20", 89.91, 90.67, 78.25, None, 127147042)]
+_MINUTES = [("2026-11-18 09:30", 100.70, 101.65, 99.0, 100.0, 4e6), ("2026-11-18 15:55", 97.2, 97.3, 94.23, 97.01, 3e6),
+            ("2026-11-19 09:30", 99.76, 105.85, 99.0, 104.0, 6e6), ("2026-11-19 15:55", 95.0, 95.2, 94.16, 94.37, 4e6),
+            ("2026-11-19 16:00", None, None, None, None, None),                # 空行：真实返回里常有，要先去掉
+            ("2026-11-20 09:00", 95.0, 95.0, 95.0, 95.0, 1e3),                   # 盘前
+            ("2026-11-20 09:30", 89.0, 90.0, 86.0, 86.82, 5e6), ("2026-11-20 10:00", 86.8, 90.5, 85.0, 88.0, 4e6),
+            ("2026-11-20 12:00", None, None, None, None, None),                # 真实返回里中午常有空行
+            ("2026-11-20 13:00", 81.0, 82.0, 78.5, 80.0, 3e6), ("2026-11-20 15:55", 79.5, 79.6, 79.1, 79.30, 2e6),
+            ("2026-11-20 17:30", 70.0, 70.0, 70.0, 70.0, 1e5)]                   # 盘后
+
+
+def _yahoo_server(monkeypatch, daily=_DAILY, minutes=_MINUTES, now="2026-11-21 19:00", live=("2026-11-20 16:00", 79.24, 127147042),
+                  split=None, fail_5m=False):
+    """假的 Yahoo，行为照真实返回做：5 分钟线只给请求窗口里的；末尾总是多一根最新交易日的现价（量 0），不管窗口到哪天；
+    窗口里没有K线时没有 timestamp；split=(生效日, 倍数) 时，窗口没覆盖到生效日就给拆股前的价格。返回记下的请求。"""
+    calls = []
+
+    def fake(ticker, params):
+        calls.append(dict(params))
+        if params["interval"] == "1d":
+            cols = list(zip(*[r[1:] for r in daily]))
+            return {"timestamp": [_et(f"{r[0]} 09:30") for r in daily],
+                    "indicators": {"quote": [dict(zip(("open", "high", "low", "close", "volume"), map(list, cols)))]}}
+        if fail_5m:
+            raise RuntimeError("Yahoo 429")
+        rows = [r for r in minutes if params["period1"] <= _et(r[0]) < params["period2"]]
+        if not rows:
+            return {"meta": {}, "indicators": {"quote": [{}]}}
+        k = split[1] if split and params["period2"] <= int(pd.Timestamp(split[0], tz="UTC").timestamp()) else 1
+        rows = [(t, *[None if x is None else x * k for x in r[:4]], r[4]) for t, *r in rows] + [(live[0], *[live[1]] * 4, 0)]
+        cols = list(zip(*[r[1:] for r in rows]))
+        return {"meta": {"regularMarketTime": _et(live[0]) + 1, "regularMarketPrice": live[1], "regularMarketVolume": live[2]},
+                "timestamp": [_et(r[0]) for r in rows],
+                "indicators": {"quote": [dict(zip(("open", "high", "low", "close", "volume"), map(list, cols)))]}}
+
+    monkeypatch.setattr(data, "_yahoo_get", fake)
+    monkeypatch.setattr(data, "_now_ct", lambda: pd.Timestamp(now, tz="America/Chicago").to_pydatetime())
+    return calls
+
+
+def test_null_close_is_rebuilt_from_minute_bars(monkeypatch):
+    """回归：2026-11-20 SNDK 一拆八当天，Yahoo 日线的收盘价变成空值（开高低和成交量还在）。不补的话最新一根没了，
+    整只票算取数失败，一周后被周度维护按"缺 5 天"剔出观察池。"""
+    calls = _yahoo_server(monkeypatch)
+    df = data._yahoo_direct_daily("SNDK")
+    assert df.iloc[-1].tolist() == [89.91, 90.67, 78.25, 79.24, 127147042]      # 只补收盘价：最新交易日取末尾那根（官方收盘）
+    assert df.index[-1] == pd.Timestamp("2026-11-20") and [c["interval"] for c in calls] == ["1d", "5m"]
+    # 周一盘前和盘中也要补（这正是出问题的时候）。盘中 Yahoo 末尾那根已经是周一的价格，不能当成周五的收盘
+    _yahoo_server(monkeypatch, now="2026-11-23 07:45")
+    assert data._yahoo_direct_daily("SNDK").iloc[-1].tolist() == [89.91, 90.67, 78.25, 79.24, 127147042]
+    _yahoo_server(monkeypatch, now="2026-11-23 14:00", live=("2026-11-23 15:00", 85.0, 5e7))
+    assert data._yahoo_direct_daily("SNDK").iloc[-1].tolist() == [89.91, 90.67, 78.25, 79.30, 127147042]
+
+
+def test_row_with_nothing_at_all_is_rebuilt_from_regular_session_only(monkeypatch):
+    daily = _DAILY[:2] + [("2026-11-19", None, None, None, None, None), ("2026-11-20", None, None, None, None, 0)]
+    _yahoo_server(monkeypatch, daily=daily)
+    df = data._yahoo_direct_daily("SNDK")
+    assert df.loc["2026-11-19"].tolist() == [99.76, 105.85, 94.16, 94.37, 1e7]            # 更早的日子：成交量只能用 5 分钟线加总
+    assert df.loc["2026-11-20"].tolist() == [89.0, 90.5, 78.5, 79.24, 127147042]          # 最新交易日：成交量用 Yahoo 给的当日总量；盘前盘后和空行不算
+
+
+def test_every_hole_is_rebuilt_from_its_own_day_with_one_request(monkeypatch):
+    daily = [_DAILY[0], ("2026-11-18", 100.73, 101.65, 94.23, None, 103506816), _DAILY[2], _DAILY[3]]
+    calls = _yahoo_server(monkeypatch, daily=daily)
+    df = data._yahoo_direct_daily("SNDK")
+    assert df["Close"].tolist() == [99.65, 97.01, 94.39, 79.24] and len(calls) == 2
+    assert calls[1]["period1"] == _et("2026-11-18 00:00") and calls[1]["period2"] == _et("2026-11-22 00:00")
+
+
+def test_hole_before_a_split_is_not_rebuilt_in_pre_split_prices(monkeypatch):
+    """Yahoo 只在窗口覆盖到拆股日时才给复权后的 5 分钟价：窗口只取缺的那天的话，11-18 会补成 776，是日线口径的 8 倍。"""
+    daily = [_DAILY[0], ("2026-11-18", 100.73, 101.65, 94.23, None, 103506816), _DAILY[2], ("2026-11-20", 89.91, 90.67, 78.25, 79.24, 127147042)]
+    _yahoo_server(monkeypatch, daily=daily, split=("2026-11-20", 8))
+    assert data._yahoo_direct_daily("SNDK")["Close"].tolist() == [99.65, 97.01, 94.39, 79.24]
+    # 真拿到口径不对的价格：不补，照旧缺着。日线有高低点时看收盘在不在里面（差 1.3 倍也拦），没有时看是不是和前一根差一倍以上
+    blank = [_DAILY[0], ("2026-11-18", None, None, None, None, None), _DAILY[2], daily[3]]
+    for d, k in ((daily, 8), (daily, 1.3), (blank, 8)):
+        _yahoo_server(monkeypatch, daily=d, minutes=[(t, *[None if x is None else x * k for x in r[:4]], r[4]) for t, *r in _MINUTES])
+        assert data._yahoo_direct_daily("SNDK")["Close"].tolist() == [99.65, 94.39, 79.24]
+
+
+def test_hole_on_a_daylight_saving_day(monkeypatch):
+    daily = [("2026-10-29", 150.0, 152.0, 149.0, 151.0, 1e8), ("2026-10-30", 151.89, 153.0, 143.0, None, 1e8), ("2026-11-02", 144.0, 146.0, 133.0, 134.38, 1e8)]
+    minutes = [("2026-10-30 09:30", 151.89, 153.0, 150.0, 152.0, 1e6), ("2026-10-30 15:55", 144.0, 144.5, 143.0, 143.86, 1e6),
+               ("2026-10-30 16:30", 143.5, 143.5, 143.5, 143.5, 1e5)]        # 夏令时的盘后：按冬令时算会被当成 15:30
+    _yahoo_server(monkeypatch, daily=daily, minutes=minutes)
+    assert data._yahoo_direct_daily("SNDK").loc["2026-10-30", "Close"] == 143.86
+
+
+def test_hole_stays_when_it_cannot_be_rebuilt(monkeypatch):
+    cases = ({"minutes": []},                                                       # 那天没有成交：真实返回里连 timestamp 都没有
+             {"fail_5m": True},                                                     # 请求失败
+             {"daily": _DAILY + [("2026-11-20", 89.91, 90.67, 78.25, 79.24, 127147042)]})     # 同一天两行：不碰，留下有价格的那行
+    for kw in cases:
+        calls = _yahoo_server(monkeypatch, **kw)
+        df = data._yahoo_direct_daily("SNDK")
+        assert df.index.is_unique and df["Close"].notna().all()
+        assert df.index[-1] == pd.Timestamp("2026-11-20" if "daily" in kw else "2026-11-19")
+        assert len(calls) == (1 if "daily" in kw else 2)
+
+
+def test_no_extra_request_when_nothing_can_or_should_be_filled(monkeypatch):
+    full = _DAILY[:3] + [("2026-11-20", 89.91, 90.67, 78.25, 79.24, 127147042)]
+    calls = _yahoo_server(monkeypatch, daily=full)
+    assert len(data._yahoo_direct_daily("SNDK")) == 4 and len(calls) == 1
+    # 收盘前今天那根没有收盘价很正常（本来就要丢），不去补；收盘后才补
+    calls = _yahoo_server(monkeypatch, now="2026-11-20 11:00")
+    assert data._yahoo_direct_daily("SNDK").index[-1] == pd.Timestamp("2026-11-19") and len(calls) == 1
+    calls = _yahoo_server(monkeypatch, now="2026-11-20 16:30")
+    assert data._yahoo_direct_daily("SNDK").index[-1] == pd.Timestamp("2026-11-20") and len(calls) == 2
+    # 5 分钟线只留约 60 天：55 天内的才请求
+    calls = _yahoo_server(monkeypatch, now="2027-01-14 19:00")
+    assert data._yahoo_direct_daily("SNDK").index[-1] == pd.Timestamp("2026-11-20") and calls[1]["period1"] == _et("2026-11-20 00:00")
+    calls = _yahoo_server(monkeypatch, now="2027-01-15 19:00")
+    assert data._yahoo_direct_daily("SNDK").index[-1] == pd.Timestamp("2026-11-19") and len(calls) == 1
+    # 指数和期货不补：交易时段不一样
+    calls = _yahoo_server(monkeypatch)
+    assert data._yahoo_direct_daily("^VIX").index[-1] == pd.Timestamp("2026-11-19") and len(calls) == 1

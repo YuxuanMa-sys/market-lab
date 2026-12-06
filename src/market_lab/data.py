@@ -68,9 +68,68 @@ def _yahoo_direct_daily(ticker: str, period: str = "2y") -> pd.DataFrame:
     df = pd.DataFrame(
         {"Open": q["open"], "High": q["high"], "Low": q["low"], "Close": q["close"], "Volume": q["volume"]},
         index=pd.to_datetime(j["timestamp"], unit="s").normalize(),
-    ).dropna(subset=["Close"])
+    )
+    if _is_stock(ticker):       # 指数、期货的交易时段不一样，5 分钟线拼不出它们的日线，照旧丢掉空的那天
+        try:
+            df = _fill_null_bars(ticker, df)
+        except Exception:       # 补不成就照旧缺着，不能比不补更糟
+            pass
+    df = df.dropna(subset=["Close"])
     if df.empty:
         raise ValueError(f"Yahoo 直连也没有取到 {ticker} 的数据")
+    return df
+
+
+_ET = ZoneInfo("America/New_York")
+INTRADAY_DAYS = 55          # Yahoo 的 5 分钟线只保留约 60 天
+
+
+def _fill_null_bars(ticker: str, df: pd.DataFrame) -> pd.DataFrame:
+    """Yahoo 日线偶尔有一天没有收盘价，用那天的 5 分钟线补上。补不出来（太久以前、那天停牌、请求失败）就照旧缺着。
+
+    2026-11-20 SNDK 一拆八生效当天：盘后报告跑的时候这根还在，第二天收盘价变成空值（开高低和成交量还在），之后一周新的日线
+    也都没有收盘价。那一周 SNDK 每天算取数失败，周度维护按"近 20 日缺 5 天"把它剔出了观察池。
+    只补空着的字段。收盘价：缺的是 Yahoo 最新一个交易日时，5 分钟线末尾那根就是官方收盘价；更早的日子只能取 15:55 那根，
+    和官方收盘差 0.02%（中位数）、最大 1.2%（251 只 × 43 天实测，差在收盘集合竞价）。
+    成交量：5 分钟线加总不含集合竞价，中位数少 18%，拆股前的日子还没复权，只在日线自己没有成交量、又不是最新交易日时才用。
+    """
+    today = pd.Timestamp(_now_ct().date())
+    last = today if _session_tag() == "pm" else today - pd.Timedelta(days=1)     # 收盘前今天那根本来就要丢掉
+    once = ~df.index.duplicated(keep=False)        # 同一天有两行时不碰，dropna 会像以前一样去掉空的那行
+    holes = [d for d in df.index[df["Close"].isna() & once] if today - pd.Timedelta(days=INTRADAY_DAYS) <= d <= last]
+    if not holes:
+        return df
+    # 窗口要一直取到现在：Yahoo 只在窗口覆盖到拆股日时才给复权后的 5 分钟价，不然拆股前的日子会补成拆股前的价格（SNDK 差 8 倍）
+    j = _yahoo_get(ticker, {"period1": int(holes[0].tz_localize(_ET).timestamp()),
+                            "period2": int((today + pd.Timedelta(days=1)).tz_localize(_ET).timestamp()), "interval": "5m"})
+    q = j["indicators"]["quote"][0]
+    bars = pd.DataFrame(
+        {"Open": q["open"], "High": q["high"], "Low": q["low"], "Close": q["close"], "Volume": q["volume"]},
+        index=pd.to_datetime(j["timestamp"], unit="s", utc=True).tz_convert(_ET),
+    ).dropna(subset=["Close"])
+    minute = bars.index.hour * 60 + bars.index.minute
+    bars = bars[(minute >= 9 * 60 + 30) & (minute <= 16 * 60)]     # 只要正常交易时段
+    meta = j.get("meta") or {}
+    live_day = pd.Timestamp(meta["regularMarketTime"], unit="s", tz=_ET).date() if meta.get("regularMarketTime") else None
+    df = df.copy()
+    for d in holes:
+        b = bars[bars.index.date == d.date()]      # 必须按日期挑：返回的最后一根永远是最新交易日的现价，不管窗口到哪天
+        if b.empty:
+            continue
+        row = df.loc[d]
+        built = {"Open": b["Open"].iloc[0], "High": b["High"].max(), "Low": b["Low"].min(), "Close": b["Close"].iloc[-1]}
+        lo = row["Low"] if pd.notna(row["Low"]) else built["Low"]
+        hi = row["High"] if pd.notna(row["High"]) else built["High"]
+        prev = df["Close"][:d].dropna()
+        # 补出来的收盘价不在当天高低点之间，或者和前一根差一倍以上：多半是价格口径对不上，宁可缺着
+        if not lo * 0.995 <= built["Close"] <= hi * 1.005 or (len(prev) and not 0.5 < built["Close"] / prev.iloc[-1] < 2):
+            continue
+        for k, v in built.items():
+            if pd.isna(row[k]):
+                df.at[d, k] = v
+        if not row["Volume"] > 0:       # 空值或 0
+            day_vol = meta.get("regularMarketVolume") if d.date() == live_day else None
+            df.at[d, "Volume"] = int(day_vol or b["Volume"].sum())
     return df
 
 

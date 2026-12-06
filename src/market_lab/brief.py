@@ -245,7 +245,7 @@ def brief_md(session: str, high_list: list[dict], high_ctx: dict, low_list: list
         out.append("接近低位：" + " ".join(r["ticker"] + ("★" if r.get("held") else "") for r in near))
 
     if any("📅" in line for line in out):
-        out.append("📅 是财报日，来自 Finnhub，部分是估算（2026-11-05：MRVL 落在感恩节），以公司公告为准。")
+        out.append("📅 是财报日，来自 Finnhub，部分是估算，以公司公告为准。")
 
     # ---- 大盘 ----
     out.append("")

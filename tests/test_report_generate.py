@@ -185,12 +185,6 @@ def test_real_crash_is_not_mistaken_for_a_split(gen):
     assert "ok=3 failed=0" in gen(scale={"AAA": (0.4, 5)})["data"]      # 真腰斩的票过几天不再算取数失败
 
 
-def test_estimated_earnings_dates_are_footnoted(gen):
-    cal = [{"symbol": "AAA", "date": "2026-11-12", "hour": "", "eps_estimate": None}]
-    md = gen(session="premarket", now="2026-11-05 07:50", cal=cal)["brief"].read_text(encoding="utf-8")
-    assert ("📅2026-11-12" in md) == ("部分是估算" in md)
-
-
 def test_estimated_earnings_dates_are_footnoted():
     row = {**_high("CCC"), "days_to_earnings": 3, "earnings": "2026-11-26"}
     args = ({}, [], {"vix_line": ""}, None, {"up": [], "down": [], "sectors": []})
