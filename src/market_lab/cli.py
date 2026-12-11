@@ -49,6 +49,9 @@ def main() -> None:
     p_ev.add_argument("--days", type=int, default=10)
     p_ev.add_argument("--candidates", action="store_true", help="查入池候选：标题不要求提到公司名，默认往回看 365 天")
 
+    p_fo = sub.add_parser("focus", help="早间关注清单：现在最强的细分板块和板块里涨得最多的票（只描述现状）")
+    p_fo.add_argument("--push", action="store_true", help="只输出推送原文")
+
     args = ap.parse_args()
 
     if args.cmd == "analyze":
@@ -138,6 +141,13 @@ def main() -> None:
         days = 365 if args.candidates and args.days == 10 else args.days
         json.dump(events_scan(tickers, days=days, candidates=args.candidates), sys.stdout, ensure_ascii=False, indent=1)
         print()
+    elif args.cmd == "focus":
+        from .focus import brief_md, build, push_text
+        from .report import load_holdings, load_watchlist
+        res = build(load_watchlist(), set(load_holdings()))
+        if res["failed"]:
+            print(f"取数失败 {len(res['failed'])} 只: {' '.join(res['failed'])}", file=sys.stderr)
+        print(push_text(res) if args.push else brief_md(res), end="" if not args.push else "\n")
     elif args.cmd == "alerts":
         from . import alertstate
         from .alerts import push_text, scan
