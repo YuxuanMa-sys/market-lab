@@ -7,256 +7,69 @@
 #
 # 持仓不在这里维护，只看 holdings.txt。
 #
-# 选票办法（2026-11-04）：保留之前的票，每个细分再按成交额补上龙头。没有按"值不值得买"挑：
-# 无偏研究里基本面筛选都没有改善低位票，所以这个池子保证的是覆盖面、能交易、数据可信。
+# 选票办法（2026-12-20 改版）：用户要求把 234 只缩到约 50 只，只留研究判断过的票，不管是否持仓。
+# 留下的是 2026-12-20 逐只建档后判断为"生意耐久"的 50 只：价格已回落的、把握低一些的、以及好生意但还不便宜的。
+# 没留的：判断为"便宜有结构性原因"的（如 NVDA、UNH、ADBE、MU）、要等周期的（建筑商、地区银行、另类资管）、
+# 投机的，以及没建过档的。逐只档案和全市场筛选的脚本只放在本机（research/sector_scan/），没有进这个仓库。
+# 这是观察名单，不是买入建议。之前 234 只的版本在 git 历史里（提交 4ebdb4f）。
+
 order_style: hybrid     # 旧操作单用的挂单风格（已隐藏）：hybrid/single/oco/tranche
 tickers:
-  # ======== 半导体 ========
-  - {symbol: NVDA, sector: 计算芯片, note: "英伟达"}
-  - {symbol: AMD, sector: 计算芯片, note: "超威"}
-  - {symbol: AVGO, sector: 计算芯片, note: "博通"}
-  - {symbol: MRVL, sector: 计算芯片, note: "迈威尔"}
-  - {symbol: ARM, sector: 计算芯片, note: "安谋"}
-  - {symbol: QCOM, sector: 计算芯片, note: "高通"}
-  - {symbol: CBRS, sector: 计算芯片, note: "Cerebras 晶圆级AI芯片"}
-  - {symbol: MU, sector: 存储, note: "美光"}
-  - {symbol: WDC, sector: 存储, note: "西部数据"}
-  - {symbol: STX, sector: 存储, note: "希捷"}
-  - {symbol: SKHY, sector: 存储, note: "SK海力士ADR", earnings_lookup: true}
-  - {symbol: SIMO, sector: 存储, note: "慧荣科技，NAND闪存控制器", earnings_lookup: true}
-  - {symbol: AMAT, sector: 设备, note: "应用材料"}
-  - {symbol: LRCX, sector: 设备, note: "泛林"}
-  - {symbol: KLAC, sector: 设备, note: "科磊"}
-  - {symbol: ASML, sector: 设备, note: "阿斯麦", earnings_lookup: true}
-  - {symbol: TER, sector: 设备, note: "泰瑞达"}
-  - {symbol: FORM, sector: 设备, note: "FormFactor 探针卡"}
-  - {symbol: TSM, sector: 代工封测, note: "台积电", earnings_lookup: true}
-  - {symbol: INTC, sector: 代工封测, note: "英特尔"}
-  - {symbol: AMKR, sector: 代工封测, note: "安靠"}
-  - {symbol: GFS, sector: 代工封测, note: "格芯"}
-  - {symbol: TXN, sector: 模拟, note: "德州仪器"}
-  - {symbol: ADI, sector: 模拟, note: "亚德诺"}
-  - {symbol: "ON", sector: 模拟, note: "安森美"}
-  - {symbol: NXPI, sector: 模拟, note: "恩智浦"}
-  - {symbol: MPWR, sector: 模拟, note: "芯源系统"}
-  - {symbol: SNPS, sector: EDA, note: "新思"}
-  - {symbol: CDNS, sector: EDA, note: "楷登"}
-  # ======== AI基建 ========
-  - {symbol: COHR, sector: 光互连, note: "Coherent 光模块"}
-  - {symbol: FN, sector: 光互连, note: "Fabrinet 光模块代工"}
-  - {symbol: GLW, sector: 光互连, note: "康宁"}
-  - {symbol: CIEN, sector: 光互连, note: "Ciena 光网络"}
-  - {symbol: AAOI, sector: 光互连, note: "应用光电"}
-  - {symbol: ALAB, sector: 光互连, note: "Astera Labs 互连芯片"}
-  - {symbol: CRDO, sector: 光互连, note: "Credo 有源线缆"}
-  - {symbol: ANET, sector: 服务器, note: "Arista 交换机"}
-  - {symbol: CSCO, sector: 服务器, note: "思科"}
-  - {symbol: DELL, sector: 服务器, note: "戴尔"}
-  - {symbol: SMCI, sector: 服务器, note: "超微电脑"}
-  - {symbol: HPE, sector: 服务器, note: "慧与"}
-  - {symbol: CLS, sector: 服务器, note: "Celestica 硬件代工", earnings_lookup: true}
-  - {symbol: CRWV, sector: 算力云, note: "CoreWeave"}
-  - {symbol: NBIS, sector: 算力云, note: "Nebius"}
-  - {symbol: IREN, sector: 算力云, note: "IREN 矿企转算力"}
-  - {symbol: APLD, sector: 算力云, note: "Applied Digital"}
-  - {symbol: CIFR, sector: 算力云, note: "Cipher 矿企转算力"}
-  - {symbol: ORCL, sector: 算力云, note: "甲骨文"}
-  - {symbol: VRT, sector: 电力设备, note: "Vertiv 散热供电"}
-  - {symbol: GEV, sector: 电力设备, note: "GE Vernova 燃机电网"}
-  - {symbol: ETN, sector: 电力设备, note: "伊顿"}
-  - {symbol: POWL, sector: 电力设备, note: "Powell 配电"}
-  - {symbol: BE, sector: 电力设备, note: "Bloom Energy 燃料电池"}
-  - {symbol: PWR, sector: 电力设备, note: "Quanta 电网施工"}
-  - {symbol: NXT, sector: 电力设备, note: "Nextracker 光伏支架系统"}
-  # ======== 软件 ========
-  - {symbol: CRM, sector: 平台软件, note: "Salesforce"}
-  - {symbol: NOW, sector: 平台软件, note: "ServiceNow"}
-  - {symbol: ADBE, sector: 平台软件, note: "Adobe"}
-  - {symbol: INTU, sector: 平台软件, note: "Intuit"}
-  - {symbol: SAP, sector: 平台软件, note: "SAP", earnings_lookup: true}
-  - {symbol: SNOW, sector: 数据软件, note: "Snowflake"}
-  - {symbol: DDOG, sector: 数据软件, note: "Datadog"}
-  - {symbol: MDB, sector: 数据软件, note: "MongoDB"}
-  - {symbol: NET, sector: 数据软件, note: "Cloudflare"}
-  - {symbol: PLTR, sector: 数据软件, note: "Palantir 数据与AI平台"}
-  - {symbol: CRWD, sector: 网安, note: "CrowdStrike"}
-  - {symbol: PANW, sector: 网安, note: "Palo Alto"}
-  - {symbol: FTNT, sector: 网安, note: "Fortinet"}
-  - {symbol: OKTA, sector: 网安, note: "Okta"}
-  - {symbol: S, sector: 网安, note: "SentinelOne"}
-  - {symbol: SHOP, sector: 应用软件, note: "Shopify"}
-  - {symbol: TOST, sector: 应用软件, note: "Toast 餐饮SaaS"}
-  - {symbol: VEEV, sector: 应用软件, note: "Veeva 生命科学云"}
-  - {symbol: TEAM, sector: 应用软件, note: "Atlassian"}
-  - {symbol: HUBS, sector: 应用软件, note: "HubSpot"}
-  # ======== 互联网 ========
-  - {symbol: AAPL, sector: 巨头, note: "苹果"}
+  # ======== 大平台 ========
   - {symbol: MSFT, sector: 巨头, note: "微软"}
+  - {symbol: AMZN, sector: 巨头, note: "亚马逊"}
   - {symbol: GOOG, sector: 巨头, note: "谷歌C类", earnings_lookup: true}
   - {symbol: META, sector: 巨头, note: "Meta"}
-  - {symbol: AMZN, sector: 巨头, note: "亚马逊"}
-  - {symbol: APP, sector: 广告社交, note: "AppLovin"}
-  - {symbol: RDDT, sector: 广告社交, note: "Reddit"}
-  - {symbol: PINS, sector: 广告社交, note: "Pinterest"}
-  - {symbol: TTD, sector: 广告社交, note: "Trade Desk"}
-  - {symbol: NFLX, sector: 娱乐, note: "奈飞"}
-  - {symbol: SPOT, sector: 娱乐, note: "Spotify"}
-  - {symbol: DIS, sector: 娱乐, note: "迪士尼"}
-  - {symbol: TTWO, sector: 娱乐, note: "Take-Two"}
-  - {symbol: RBLX, sector: 娱乐, note: "Roblox"}
-  - {symbol: T, sector: 电信, note: "AT&T"}
-  - {symbol: VZ, sector: 电信, note: "威瑞森"}
-  - {symbol: TMUS, sector: 电信, note: "T-Mobile"}
-  # ======== 可选消费 ========
-  - {symbol: MELI, sector: 电商平台, note: "美客多"}
-  - {symbol: BABA, sector: 电商平台, note: "阿里巴巴"}
-  - {symbol: SE, sector: 电商平台, note: "Sea"}
-  - {symbol: UBER, sector: 电商平台, note: "Uber"}
-  - {symbol: DASH, sector: 电商平台, note: "DoorDash"}
-  - {symbol: TSLA, sector: 汽车, note: "特斯拉"}
-  - {symbol: GM, sector: 汽车, note: "通用汽车"}
-  - {symbol: RIVN, sector: 汽车, note: "Rivian"}
-  - {symbol: BKNG, sector: 出行, note: "Booking"}
-  - {symbol: RCL, sector: 出行, note: "皇家加勒比"}
-  - {symbol: CCL, sector: 出行, note: "嘉年华"}
-  - {symbol: DAL, sector: 出行, note: "达美航空"}
-  - {symbol: UAL, sector: 出行, note: "美联航"}
-  - {symbol: NKE, sector: 品牌餐饮, note: "耐克"}
-  - {symbol: LULU, sector: 品牌餐饮, note: "Lululemon"}
-  - {symbol: MCD, sector: 品牌餐饮, note: "麦当劳"}
-  - {symbol: SBUX, sector: 品牌餐饮, note: "星巴克"}
-  - {symbol: CMG, sector: 品牌餐饮, note: "Chipotle"}
-  # ======== 必需消费 ========
-  - {symbol: WMT, sector: 大众零售, note: "沃尔玛"}
-  - {symbol: COST, sector: 大众零售, note: "好市多"}
-  - {symbol: TGT, sector: 大众零售, note: "塔吉特"}
-  - {symbol: TJX, sector: 大众零售, note: "TJX 折扣零售"}
-  - {symbol: PEP, sector: 日用食品, note: "百事 饮料和零食"}
-  - {symbol: KO, sector: 日用食品, note: "可口可乐"}
-  - {symbol: PG, sector: 日用食品, note: "宝洁"}
-  - {symbol: PM, sector: 日用食品, note: "菲莫国际"}
-  # ======== 金融 ========
-  - {symbol: JPM, sector: 大银行, note: "摩根大通"}
-  - {symbol: BAC, sector: 大银行, note: "美国银行"}
-  - {symbol: C, sector: 大银行, note: "花旗"}
-  - {symbol: GS, sector: 大银行, note: "高盛"}
-  - {symbol: MS, sector: 大银行, note: "摩根士丹利"}
-  - {symbol: USB, sector: 地区银行, note: "美国合众银行"}
-  - {symbol: PNC, sector: 地区银行, note: "PNC"}
-  - {symbol: TFC, sector: 地区银行, note: "Truist"}
-  - {symbol: V, sector: 支付, note: "Visa"}
-  - {symbol: MA, sector: 支付, note: "万事达"}
-  - {symbol: PYPL, sector: 支付, note: "PayPal"}
-  - {symbol: FIS, sector: 支付, note: "FIS 银行核心系统"}
-  - {symbol: XYZ, sector: 支付, note: "Block"}
-  - {symbol: HOOD, sector: 金融科技, note: "Robinhood"}
-  - {symbol: SOFI, sector: 金融科技, note: "SoFi"}
-  - {symbol: AFRM, sector: 金融科技, note: "Affirm"}
-  - {symbol: NU, sector: 金融科技, note: "Nubank"}
-  - {symbol: IBKR, sector: 金融科技, note: "盈透证券"}
-  - {symbol: BX, sector: 资管, note: "黑石"}
-  - {symbol: KKR, sector: 资管, note: "KKR"}
-  - {symbol: APO, sector: 资管, note: "阿波罗"}
-  - {symbol: BRK-B, sector: 保险, note: "伯克希尔", earnings_lookup: true}
-  - {symbol: PGR, sector: 保险, note: "Progressive"}
-  - {symbol: TRV, sector: 保险, note: "Travelers"}
-  # ======== 加密 ========
-  - {symbol: COIN, sector: 加密, note: "Coinbase"}
-  - {symbol: MSTR, sector: 加密, note: "Strategy 持币"}
-  - {symbol: CRCL, sector: 加密, note: "Circle 稳定币"}
-  - {symbol: MARA, sector: 加密, note: "MARA 矿企"}
-  - {symbol: BMNR, sector: 加密, note: "BitMine 持币"}
+  - {symbol: AAPL, sector: 巨头, note: "苹果"}
+  # ======== 半导体 ========
+  - {symbol: AVGO, sector: 芯片和设备, note: "博通"}
+  - {symbol: TSM, sector: 芯片和设备, note: "台积电", earnings_lookup: true}
+  - {symbol: AMD, sector: 芯片和设备, note: "超威"}
+  - {symbol: ASML, sector: 芯片和设备, note: "阿斯麦", earnings_lookup: true}
+  - {symbol: AMAT, sector: 芯片和设备, note: "应用材料"}
+  # ======== 软件与服务 ========
+  - {symbol: CRM, sector: 软件, note: "Salesforce"}
+  - {symbol: NOW, sector: 软件, note: "ServiceNow"}
+  - {symbol: ADSK, sector: 软件, note: "欧特克 设计软件"}
+  - {symbol: INTU, sector: 软件, note: "Intuit"}
+  - {symbol: SNOW, sector: 软件, note: "Snowflake"}
+  - {symbol: DDOG, sector: 软件, note: "Datadog"}
+  - {symbol: ACN, sector: IT与信息服务, note: "埃森哲 IT咨询和外包"}
+  - {symbol: CTSH, sector: IT与信息服务, note: "高知特 IT外包"}
+  - {symbol: BR, sector: IT与信息服务, note: "Broadridge 股东投票和交易结算"}
+  - {symbol: RELX, sector: IT与信息服务, note: "RELX 法律和科研数据(ADR)", earnings_lookup: true}
   # ======== 医疗 ========
-  - {symbol: LLY, sector: 大药, note: "礼来"}
-  - {symbol: JNJ, sector: 大药, note: "强生"}
-  - {symbol: MRK, sector: 大药, note: "默沙东"}
-  - {symbol: ABBV, sector: 大药, note: "艾伯维"}
-  - {symbol: PFE, sector: 大药, note: "辉瑞"}
-  - {symbol: NVO, sector: 大药, note: "诺和诺德", earnings_lookup: true}
-  - {symbol: VRTX, sector: 生物科技, note: "福泰"}
-  - {symbol: REGN, sector: 生物科技, note: "再生元"}
-  - {symbol: MRNA, sector: 生物科技, note: "Moderna"}
-  - {symbol: SMMT, sector: 生物科技, note: "Summit"}
-  - {symbol: VKTX, sector: 生物科技, note: "Viking"}
   - {symbol: ISRG, sector: 器械, note: "直觉外科"}
+  - {symbol: SYK, sector: 器械, note: "史赛克 骨科和手术设备"}
   - {symbol: BSX, sector: 器械, note: "波士顿科学"}
-  - {symbol: MDT, sector: 器械, note: "美敦力"}
-  - {symbol: UNH, sector: 医保, note: "联合健康"}
-  - {symbol: CVS, sector: 医保, note: "CVS"}
-  - {symbol: HUM, sector: 医保, note: "Humana"}
-  - {symbol: TMO, sector: 诊断工具, note: "赛默飞"}
-  - {symbol: DHR, sector: 诊断工具, note: "丹纳赫"}
-  - {symbol: ILMN, sector: 诊断工具, note: "Illumina"}
-  - {symbol: NTRA, sector: 新医疗, note: "Natera"}
-  - {symbol: GH, sector: 新医疗, note: "Guardant 液体活检"}
-  - {symbol: TEM, sector: 新医疗, note: "Tempus AI"}
-  - {symbol: HIMS, sector: 新医疗, note: "Hims & Hers"}
+  - {symbol: DXCM, sector: 器械, note: "德康 连续血糖监测"}
+  - {symbol: LLY, sector: 制药和工具, note: "礼来"}
+  - {symbol: TMO, sector: 制药和工具, note: "赛默飞"}
+  - {symbol: DHR, sector: 制药和工具, note: "丹纳赫"}
+  # ======== 消费与互联网 ========
+  - {symbol: NFLX, sector: 消费互联网, note: "奈飞"}
+  - {symbol: BKNG, sector: 消费互联网, note: "Booking"}
+  - {symbol: MELI, sector: 消费互联网, note: "美客多"}
+  - {symbol: UBER, sector: 消费互联网, note: "Uber"}
+  - {symbol: HD, sector: 消费, note: "家得宝"}
+  - {symbol: CMG, sector: 消费, note: "Chipotle"}
+  - {symbol: MKC, sector: 消费, note: "味好美 调味料"}
+  - {symbol: TSCO, sector: 消费, note: "Tractor Supply 农牧零售"}
+  # ======== 金融 ========
+  - {symbol: JPM, sector: 银行, note: "摩根大通"}
+  - {symbol: BAC, sector: 银行, note: "美国银行"}
+  - {symbol: PNC, sector: 银行, note: "PNC"}
+  - {symbol: USB, sector: 银行, note: "美国合众银行"}
+  - {symbol: V, sector: 支付和综合金融, note: "Visa"}
+  - {symbol: MA, sector: 支付和综合金融, note: "万事达"}
+  - {symbol: BRK-B, sector: 支付和综合金融, note: "伯克希尔", earnings_lookup: true}
   # ======== 工业 ========
-  - {symbol: BA, sector: 航空, note: "波音"}
-  - {symbol: GE, sector: 航空, note: "GE航空"}
-  - {symbol: HWM, sector: 航空, note: "Howmet 航空部件"}
-  - {symbol: LMT, sector: 军工, note: "洛克希德马丁"}
-  - {symbol: RTX, sector: 军工, note: "RTX"}
-  - {symbol: HII, sector: 军工, note: "亨廷顿英格尔斯 造船"}
-  - {symbol: KTOS, sector: 军工, note: "Kratos 无人机"}
-  - {symbol: CAT, sector: 机械自动化, note: "卡特彼勒"}
-  - {symbol: DE, sector: 机械自动化, note: "迪尔"}
-  - {symbol: URI, sector: 机械自动化, note: "联合租赁"}
-  - {symbol: ROK, sector: 机械自动化, note: "罗克韦尔"}
-  - {symbol: SYM, sector: 机械自动化, note: "Symbotic 仓储机器人"}
-  - {symbol: UNP, sector: 运输, note: "联合太平洋"}
-  - {symbol: UPS, sector: 运输, note: "UPS"}
-  - {symbol: FDX, sector: 运输, note: "联邦快递"}
-  # ======== 能源 ========
-  - {symbol: XOM, sector: 油气, note: "埃克森美孚"}
-  - {symbol: CVX, sector: 油气, note: "雪佛龙"}
-  - {symbol: COP, sector: 油气, note: "康菲"}
-  - {symbol: OXY, sector: 油气, note: "西方石油"}
-  - {symbol: SLB, sector: 油气, note: "斯伦贝谢"}
-  - {symbol: VLO, sector: 炼油中游, note: "瓦莱罗"}
-  - {symbol: MPC, sector: 炼油中游, note: "马拉松石油"}
-  - {symbol: WMB, sector: 炼油中游, note: "Williams"}
-  - {symbol: KMI, sector: 炼油中游, note: "金德摩根"}
-  - {symbol: LNG, sector: 炼油中游, note: "Cheniere"}
+  - {symbol: UNP, sector: 工业和商业服务, note: "联合太平洋"}
+  - {symbol: CAT, sector: 工业和商业服务, note: "卡特彼勒"}
+  - {symbol: GGG, sector: 工业和商业服务, note: "固瑞克 喷涂和流体设备"}
+  - {symbol: CPRT, sector: 工业和商业服务, note: "Copart 事故车拍卖"}
+  - {symbol: ROL, sector: 工业和商业服务, note: "Rollins 害虫防治"}
   # ======== 电力 ========
-  - {symbol: VST, sector: 发电, note: "Vistra"}
-  - {symbol: CEG, sector: 发电, note: "Constellation"}
-  - {symbol: TLN, sector: 发电, note: "Talen"}
-  - {symbol: OKLO, sector: 核能, note: "Oklo"}
-  - {symbol: CCJ, sector: 核能, note: "Cameco 铀"}
-  - {symbol: BWXT, sector: 核能, note: "BWX Technologies，核部件制造"}
-  - {symbol: NEE, sector: 公用事业, note: "NextEra"}
-  - {symbol: SO, sector: 公用事业, note: "Southern"}
-  - {symbol: DUK, sector: 公用事业, note: "Duke"}
-  # ======== 材料 ========
-  - {symbol: NEM, sector: 贵金属, note: "纽蒙特"}
-  - {symbol: AEM, sector: 贵金属, note: "Agnico Eagle", earnings_lookup: true}
-  - {symbol: B, sector: 贵金属, note: "Barrick", earnings_lookup: true}
-  - {symbol: HL, sector: 贵金属, note: "Hecla 白银"}
-  - {symbol: FCX, sector: 工业金属, note: "自由港"}
-  - {symbol: NUE, sector: 工业金属, note: "纽柯钢铁"}
-  - {symbol: ALB, sector: 工业金属, note: "雅保 锂"}
-  - {symbol: MP, sector: 工业金属, note: "MP Materials 稀土"}
-  - {symbol: LIN, sector: 化工, note: "林德"}
-  - {symbol: APD, sector: 化工, note: "空气产品"}
-  - {symbol: DOW, sector: 化工, note: "陶氏"}
-  # ======== 地产 ========
-  - {symbol: EQIX, sector: REIT, note: "Equinix 数据中心"}
-  - {symbol: DLR, sector: REIT, note: "Digital Realty 数据中心"}
-  - {symbol: AMT, sector: REIT, note: "美国电塔"}
-  - {symbol: WELL, sector: REIT, note: "Welltower"}
-  - {symbol: PLD, sector: REIT, note: "Prologis"}
-  - {symbol: O, sector: REIT, note: "Realty Income"}
-  - {symbol: DHI, sector: 住宅, note: "霍顿"}
-  - {symbol: LEN, sector: 住宅, note: "莱纳"}
-  - {symbol: HD, sector: 住宅, note: "家得宝"}
-  - {symbol: LOW, sector: 住宅, note: "劳氏"}
-  - {symbol: SHW, sector: 住宅, note: "宣伟"}
-  # ======== 前沿 ========
-  - {symbol: RKLB, sector: 太空, note: "Rocket Lab"}
-  - {symbol: SPCX, sector: 太空, note: "SpaceX"}
-  - {symbol: ASTS, sector: 太空, note: "AST SpaceMobile"}
-  - {symbol: FLY, sector: 太空, note: "Firefly Aerospace 火箭与月球着陆器"}
-  - {symbol: IONQ, sector: 量子, note: "IonQ"}
-  - {symbol: QBTS, sector: 量子, note: "D-Wave"}
-  - {symbol: RGTI, sector: 量子, note: "Rigetti"}
+  - {symbol: CEG, sector: 发电和核燃料, note: "Constellation"}
+  - {symbol: VST, sector: 发电和核燃料, note: "Vistra"}
+  - {symbol: CCJ, sector: 发电和核燃料, note: "Cameco 铀"}

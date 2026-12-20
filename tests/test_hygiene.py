@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from market_lab import data, hygiene
+from market_lab import data, hygiene, sectors
 from market_lab.hygiene import find_splices, window_stats
 
 
@@ -71,8 +71,9 @@ def test_not_found_is_separate_from_a_failed_fetch(monkeypatch):
         return good
     monkeypatch.setattr(data, "get_daily", fake_daily)
     monkeypatch.setattr(data, "get_instrument_type", lambda t: "CS")
-    wl = [{"symbol": "AAA", "sector": "油气"}, {"symbol": "DEAD", "sector": "油气"}, {"symbol": "BUSY", "sector": "油气"}]
+    sub = next(iter(sectors.sub_to_group()))            # 用分类表里真实存在的细分：分类改版时这条不用跟着改
+    wl = [{"symbol": "AAA", "sector": sub}, {"symbol": "DEAD", "sector": sub}, {"symbol": "BUSY", "sector": sub}]
     res = hygiene.check(wl)
     assert res["not_found"] == ["DEAD"]
     assert set(res["failed"]) == {"DEAD", "BUSY"}
-    assert res["coverage"]["counts"]["油气"] == 2       # DEAD 不算，BUSY 只是这次没查成
+    assert res["coverage"]["counts"][sub] == 2          # DEAD 不算，BUSY 只是这次没查成
