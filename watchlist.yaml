@@ -34,6 +34,7 @@ tickers:
   - {symbol: INTU, sector: 软件, note: "Intuit"}
   - {symbol: SNOW, sector: 软件, note: "Snowflake"}
   - {symbol: DDOG, sector: 软件, note: "Datadog"}
+  - {symbol: PLTR, sector: 软件, note: "Palantir 数据分析软件平台"}
   - {symbol: ACN, sector: IT与信息服务, note: "埃森哲 IT咨询和外包"}
   - {symbol: CTSH, sector: IT与信息服务, note: "高知特 IT外包"}
   - {symbol: BR, sector: IT与信息服务, note: "Broadridge 股东投票和交易结算"}
@@ -46,11 +47,15 @@ tickers:
   - {symbol: LLY, sector: 制药和工具, note: "礼来"}
   - {symbol: TMO, sector: 制药和工具, note: "赛默飞"}
   - {symbol: DHR, sector: 制药和工具, note: "丹纳赫"}
+  - {symbol: MRNA, sector: 制药和工具, note: "Moderna mRNA疫苗和药物"}
+  - {symbol: NTRA, sector: 制药和工具, note: "Natera 基因检测与诊断"}
+  - {symbol: UNH, sector: 制药和工具, note: "联合健康 医疗保险"}
   # ======== 消费与互联网 ========
   - {symbol: NFLX, sector: 消费互联网, note: "奈飞"}
   - {symbol: BKNG, sector: 消费互联网, note: "Booking"}
   - {symbol: MELI, sector: 消费互联网, note: "美客多"}
   - {symbol: UBER, sector: 消费互联网, note: "Uber"}
+  - {symbol: RDDT, sector: 消费互联网, note: "Reddit 社交媒体平台"}
   - {symbol: HD, sector: 消费, note: "家得宝"}
   - {symbol: CMG, sector: 消费, note: "Chipotle"}
   - {symbol: MKC, sector: 消费, note: "味好美 调味料"}
@@ -69,6 +74,7 @@ tickers:
   - {symbol: GGG, sector: 工业和商业服务, note: "固瑞克 喷涂和流体设备"}
   - {symbol: CPRT, sector: 工业和商业服务, note: "Copart 事故车拍卖"}
   - {symbol: ROL, sector: 工业和商业服务, note: "Rollins 害虫防治"}
+  - {symbol: SPCX, sector: 工业和商业服务, note: "SpaceX 卫星与航天(2026-06新上市)", earnings_lookup: true}
   # ======== 电力 ========
   - {symbol: CEG, sector: 发电和核燃料, note: "Constellation"}
   - {symbol: VST, sector: 发电和核燃料, note: "Vistra"}
